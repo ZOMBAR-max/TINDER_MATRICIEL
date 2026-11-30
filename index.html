@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Tinder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .matrix-bracket-l {
+            border-top: 3px solid #38bdf8;
+            border-bottom: 3px solid #38bdf8;
+            border-left: 3px solid #38bdf8;
+            border-top-left-radius: 14px;
+            border-bottom-left-radius: 14px;
+            width: 12px;
+            flex: 0 0 12px;
+        }
+        .matrix-bracket-r {
+            border-top: 3px solid #38bdf8;
+            border-bottom: 3px solid #38bdf8;
+            border-right: 3px solid #38bdf8;
+            border-top-right-radius: 14px;
+            border-bottom-right-radius: 14px;
+            width: 12px;
+            flex: 0 0 12px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Barre supérieure -->
+    <header class="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-rose-600 to-indigo-600 flex items-center justify-center font-mono font-bold text-lg shadow-lg">
+                    M♥
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight text-white">Matrix Tinder</h1>
+                    <p class="text-xs text-slate-400">Compatibilité matricielle entre profils</p>
+                </div>
+            </div>
+
+            <div id="header-user-bar" class="hidden items-center gap-3">
+                <span id="header-user-name" class="text-sm font-medium text-indigo-300 bg-indigo-950/60 border border-indigo-800/50 px-3 py-1.5 rounded-xl"></span>
+                <button onclick="logoutProfile()" class="text-xs px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                    Changer de profil
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto px-4 py-8 flex-grow">
+
+        <!-- ÉCRAN 1 : ARRIVÉE (S'IDENTIFIER / SE CONNECTER) -->
+        <section id="auth-screen" class="max-w-xl mx-auto bg-slate-900/85 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div class="text-center mb-6">
+                <span class="inline-block text-xs font-mono uppercase tracking-widest text-rose-400 bg-rose-950/50 border border-rose-800/40 px-3 py-1 rounded-full mb-3">
+                    Accès Profil
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white">Bienvenue sur Matrix Tinder</h2>
+                <p class="text-slate-400 text-sm mt-2">
+                    Choisis <strong>S'identifier</strong> pour créer un nouveau profil, ou <strong>Se connecter</strong> pour retrouver ta matrice.
+                </p>
+            </div>
+
+            <!-- Choix des deux modes -->
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <button id="tab-register" onclick="setAuthMode('register')" class="py-3 px-4 rounded-2xl font-semibold text-sm bg-rose-600 text-white shadow-lg shadow-rose-600/25 transition">
+                    S'identifier
+                </button>
+                <button id="tab-login" onclick="setAuthMode('login')" class="py-3 px-4 rounded-2xl font-semibold text-sm bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                    Se connecter
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-slate-400 font-mono mb-1.5">Prénom</label>
+                    <input id="auth-first-name" type="text" placeholder="Ex. Lucas" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none text-white">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-slate-400 font-mono mb-1.5">Nom</label>
+                    <input id="auth-last-name" type="text" placeholder="Ex. Dupont" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none text-white">
+                </div>
+
+                <div id="auth-feedback" class="hidden p-3.5 rounded-xl text-sm border"></div>
+
+                <button id="auth-submit-btn" onclick="submitAuth()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 to-indigo-600 hover:from-rose-500 hover:to-indigo-500 font-semibold text-white shadow-lg transition">
+                    S'identifier et créer mon profil
+                </button>
+            </div>
+        </section>
+
+        <!-- ÉCRAN 2 : ÉDITION DE SA MATRICE -->
+        <section id="editor-screen" class="hidden bg-slate-900/85 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+                <div>
+                    <p class="text-xs font-mono uppercase tracking-wider text-indigo-400">Étape profil & matrice</p>
+                    <h2 id="editor-title" class="text-2xl font-bold text-white mt-1">Ta matrice</h2>
+                </div>
+                <button onclick="openMatchingScreen()" id="go-match-btn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium text-emerald-300 border border-emerald-700/40 transition">
+                    Aller aux matchs →
+                </button>
+            </div>
+
+            <!-- Dimensions & Type -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Lignes (L)</label>
+                    <input id="matrix-rows" type="number" min="1" max="12" value="2" onchange="rebuildMatrixGrid()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Colonnes (C)</label>
+                    <input id="matrix-cols" type="number" min="1" max="12" value="2" onchange="rebuildMatrixGrid()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Type de matrice</label>
+                    <select id="matrix-type" onchange="handleMatrixTypeChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">
+                        <option value="QCQ">QCQ (Quelconque)</option>
+                        <option value="TS">TS (Triangulaire sup)</option>
+                        <option value="TI">TI (Triangulaire inf)</option>
+                        <option value="DIAG">DIAG (Diagonale)</option>
+                        <option value="ELEM">ELEM (Élémentaire)</option>
+                        <option value="C_QCQ">C.QCQ (Carré quelconque)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Nombre de coeffs variables</label>
+                    <select id="matrix-var-count" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white text-sm">
+                        <option value="0">0</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Options conditionnelles selon la forme -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                <div id="subshape-wrapper" class="hidden">
+                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Sous-forme QCQ (pour QCQ sur QCQ)</label>
+                    <select id="matrix-subshape" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">
+                        <option value="C">C — Colonne (X × 1)</option>
+                        <option value="H">H — Plus haute que large</option>
+                        <option value="P">P — Plus large que haute</option>
+                        <option value="L">L — Ligne (1 × X)</option>
+                    </select>
+                </div>
+                <div id="elem-zone-wrapper" class="hidden">
+                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Zone du coeff unique (pour ELEM sur ELEM)</label>
+                    <select id="matrix-elem-zone" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">
+                        <option value="A">Zone A</option>
+                        <option value="B">Zone B</option>
+                        <option value="C">Zone C</option>
+                        <option value="D">Zone D</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Actions rapides sur la grille -->
+            <div class="flex flex-wrap gap-2 mb-4">
+                <button type="button" onclick="fillGridWithValue('0')" class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+                    Remplir avec 0
+                </button>
+                <button type="button" onclick="fillGridWithValue('1')" class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+                    Remplir avec 1
+                </button>
+            </div>
+
+            <!-- Grille dynamique de saisie -->
+            <div class="overflow-x-auto p-5 rounded-2xl bg-slate-950/80 border border-slate-800 mb-6">
+                <div id="matrix-inputs-grid" class="flex items-center justify-center min-w-max mx-auto"></div>
+            </div>
+
+            <div id="editor-feedback" class="hidden p-3.5 rounded-xl text-sm border mb-4"></div>
+
+            <button onclick="saveProfileAndMatrix()" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-white shadow-lg transition">
+                Enregistrer ma matrice et voir les matchs →
+            </button>
+        </section>
+
+        <!-- ÉCRAN 3 : MATCHING & COMPATIBILITÉ -->
+        <section id="matching-screen" class="hidden space-y-6">
+            <div class="bg-slate-900/85 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div>
+                        <p class="text-xs font-mono uppercase tracking-wider text-rose-400">Exploration</p>
+                        <h2 class="text-2xl font-bold text-white mt-1">Choisir un profil à comparer</h2>
+                    </div>
+                    <button onclick="openEditorScreen()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium text-indigo-300 border border-indigo-700/40 transition">
+                        ✎ Modifier ma matrice
+                    </button>
+                </div>
+
+                <div class="max-w-md">
+                    <label class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Profils enregistrés</label>
+                    <select id="target-profile-select" onchange="onTargetProfileSelected()" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                        <option value="">-- Sélectionne une personne --</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Résultat de compatibilité -->
+            <div id="compatibility-result-card" class="hidden bg-slate-900/85 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+                    <div>
+                        <p class="text-xs font-mono uppercase tracking-wider text-slate-400">Compatibilité globale</p>
+                        <h3 id="match-pair-title" class="text-xl sm:text-2xl font-bold text-white mt-1"></h3>
+                    </div>
+                    <div class="text-left sm:text-right">
+                        <span id="global-score-badge" class="inline-block text-3xl font-extrabold font-mono text-emerald-400 bg-emerald-950/50 border border-emerald-700/40 px-4 py-2 rounded-2xl">
+                            -- %
+                        </span>
+                        <p id="global-score-note" class="text-xs text-slate-400 mt-1"></p>
+                    </div>
+                </div>
+
+                <!-- Aperçu côte à côte -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                        <p id="preview-me-label" class="text-xs font-mono text-indigo-400 mb-3"></p>
+                        <div id="preview-me-matrix" class="overflow-x-auto"></div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                        <p id="preview-other-label" class="text-xs font-mono text-rose-400 mb-3"></p>
+                        <div id="preview-other-matrix" class="overflow-x-auto"></div>
+                    </div>
+                </div>
+
+                <!-- Détail critère par critère -->
+                <div>
+                    <h4 class="text-sm font-mono uppercase tracking-wider text-slate-300 mb-3">Détail par critère (2 points de vue moyennés)</h4>
+                    <div id="criteria-breakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. CONFIGURATION SUPABASE
+        // =========================================================================
+        const SUPABASE_URL = "https://dazxehbtrrhopqdszuyy.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_PLlXIy2rPq7sVrD7Rs6X2Q_Jl7xKP5K";
+
+        let supabaseClient = null;
+        if (SUPABASE_URL.startsWith("http") && SUPABASE_ANON_KEY.length > 20 && window.supabase) {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        }
+
+        // =========================================================================
+        // 2. TABLES DE COMPATIBILITÉ (VALEURS NON RENSEIGNÉES LAISSÉES À null)
+        // =========================================================================
+        const MATRIX_TYPES = ["QCQ", "TS", "TI", "DIAG", "ELEM", "C_QCQ"];
+
+        // 1er critère : Type de matrice (point de vue source -> cible)
+        // QCQ -> QCQ est géré par SUBCRITERION_QCQ_TO_QCQ
+        // ELEM -> ELEM est géré par SUBCRITERION_ELEM_SAME_ZONE / SUBCRITERION_ELEM_DIFF_ZONE
+        const TYPE_COMPATIBILITY = {
+            QCQ: {
+                QCQ: null, // Géré via sous-critère 1 (C, H, P, L)
+                TS: 55,
+                TI: 65,
+                DIAG: 10,
+                ELEM: 85,
+                C_QCQ: 50
+            },
+            TS: {
+                QCQ: 75,
+                TS: 55,
+                TI: 80,
+                DIAG: 55,
+                ELEM: 65,
+                C_QCQ: null /* À COMPLÉTER */
+            },
+            TI: {
+                QCQ: 65,
+                TS: 40,
+                TI: 100,
+                DIAG: 30,
+                ELEM: 75,
+                C_QCQ: 45
+            },
+            DIAG: {
+                QCQ: null /* À COMPLÉTER */,
+                TS: null /* À COMPLÉTER */,
+                TI: null /* À COMPLÉTER */,
+                DIAG: null /* À COMPLÉTER */,
+                ELEM: null /* À COMPLÉTER */,
+                C_QCQ: null /* À COMPLÉTER */
+            },
+            ELEM: {
+                QCQ: 95,
+                TS: 60,
+                TI: 75,
+                DIAG: 35,
+                ELEM: null, // Géré via sous-critère 2 (même zone vs zone différente)
+                C_QCQ: 50
+            },
+            C_QCQ: {
+                QCQ: null /* À COMPLÉTER */,
+                TS: null /* À COMPLÉTER */,
+                TI: null /* À COMPLÉTER */,
+                DIAG: null /* À COMPLÉTER */,
+                ELEM: null /* À COMPLÉTER */,
+                C_QCQ: null /* À COMPLÉTER */
+            }
+        };
+
+        // Sous-critère 1 : QCQ sur QCQ (C, H, P, L)
+        const SUBCRITERION_QCQ_TO_QCQ = {
+            C: { C: 85, H: 100, P: 30, L: 0 },
+            H: { C: 100, H: 70, P: 50, L: 15 },
+            P: { C: 50, H: 80, P: 100, L: 10 },
+            L: { C: 10, H: 30, P: 70, L: 40 }
+        };
+
+        // Sous-critère 2 : ELEM sur ELEM (commun)
+        const SUBCRITERION_ELEM_SAME_ZONE = 90;
+        const SUBCRITERION_ELEM_DIFF_ZONE = 10;
+
+        // 2e critère : Dimension D = L + C (D1: 2..4, D2: 5..15, D3: 16..25)
+        const DIM_BUCKET_COMPATIBILITY = {
+            D1: { D1: null /* À COMPLÉTER */, D2: null /* À COMPLÉTER */, D3: null /* À COMPLÉTER */ },
+            D2: { D1: null /* À COMPLÉTER */, D2: null /* À COMPLÉTER */, D3: null /* À COMPLÉTER */ },
+            D3: { D1: null /* À COMPLÉTER */, D2: null /* À COMPLÉTER */, D3: null /* À COMPLÉTER */ }
+        };
+
+        // 3e critère : Nombre de coefficients variables (0, 1, 2, 3)
+        const VAR_COUNT_COMPATIBILITY = {
+            0: { 0: null /* À COMPLÉTER */, 1: null /* À COMPLÉTER */, 2: null /* À COMPLÉTER */, 3: null /* À COMPLÉTER */ },
+            1: { 0: null /* À COMPLÉTER */, 1: null /* À COMPLÉTER */, 2: null /* À COMPLÉTER */, 3: null /* À COMPLÉTER */ },
+            2: { 0: null /* À COMPLÉTER */, 1: null /* À COMPLÉTER */, 2: null /* À COMPLÉTER */, 3: null /* À COMPLÉTER */ },
+            3: { 0: null /* À COMPLÉTER */, 1: null /* À COMPLÉTER */, 2: null /* À COMPLÉTER */, 3: null /* À COMPLÉTER */ }
+        };
+
+        // 4e critère : Produit matriciel possible (dans un sens A×B ou dans l'autre B×A) -> commun
+        const MATMUL_POSSIBLE_SCORE = null;   /* À COMPLÉTER */
+        const MATMUL_IMPOSSIBLE_SCORE = null; /* À COMPLÉTER */
+
+        // =========================================================================
+        // 3. ÉTAT APPLICATIF
+        // =========================================================================
+        let authMode = "register"; // "register" | "login"
+        let currentUser = null;
+        let allProfiles = [];
+
+        function normalizeName(firstName, lastName) {
+            return `${(firstName || "").trim()}_${(lastName || "").trim()}`
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/\s+/g, " ");
+        }
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            const regBtn = document.getElementById("tab-register");
+            const logBtn = document.getElementById("tab-login");
+            const submitBtn = document.getElementById("auth-submit-btn");
+
+            if (mode === "register") {
+                regBtn.className = "py-3 px-4 rounded-2xl font-semibold text-sm bg-rose-600 text-white shadow-lg shadow-rose-600/25 transition";
+                logBtn.className = "py-3 px-4 rounded-2xl font-semibold text-sm bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+                submitBtn.textContent = "S'identifier et créer mon profil";
+            } else {
+                logBtn.className = "py-3 px-4 rounded-2xl font-semibold text-sm bg-indigo-600 text-white shadow-lg shadow-indigo-600/25 transition";
+                regBtn.className = "py-3 px-4 rounded-2xl font-semibold text-sm bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+                submitBtn.textContent = "Se connecter";
+            }
+            hideFeedback("auth-feedback");
+        }
+
+        function showFeedback(elId, msg, isError = true) {
+            const el = document.getElementById(elId);
+            el.textContent = msg;
+            el.classList.remove("hidden");
+            el.className = isError
+                ? "p-3.5 rounded-xl text-sm border bg-rose-950/60 border-rose-700/50 text-rose-200"
+                : "p-3.5 rounded-xl text-sm border bg-emerald-950/60 border-emerald-700/50 text-emerald-200";
+        }
+
+        function hideFeedback(elId) {
+            document.getElementById(elId).classList.add("hidden");
+        }
+
+        async function submitAuth() {
+            if (!supabaseClient) {
+                showFeedback("auth-feedback", "Configure d'abord SUPABASE_URL et SUPABASE_ANON_KEY dans le code.", true);
+                return;
+            }
+
+            const firstName = document.getElementById("auth-first-name").value.trim();
+            const lastName = document.getElementById("auth-last-name").value.trim();
+
+            if (!firstName || !lastName) {
+                showFeedback("auth-feedback", "Renseigne ton prénom et ton nom.", true);
+                return;
+            }
+
+            const key = normalizeName(firstName, lastName);
+
+            const { data: existing, error: fetchErr } = await supabaseClient
+                .from("profiles")
+                .select("*")
+                .eq("normalized_key", key)
+                .maybeSingle();
+
+            if (fetchErr) {
+                showFeedback("auth-feedback", "Erreur base de données : " + fetchErr.message, true);
+                return;
+            }
+
+            if (authMode === "register") {
+                if (existing) {
+                    showFeedback(
+                        "auth-feedback",
+                        "Il y a déjà quelqu'un qui s'appelle comme ça, trouve un autre nom ou prénom ou rajoute des lettres ou des chiffres pour avoir un truc différent.",
+                        true
+                    );
+                    return;
+                }
+
+                const defaultMatrix = [
+                    ["0", "0"],
+                    ["0", "0"]
+                ];
+
+                const { data: created, error: insertErr } = await supabaseClient
+                    .from("profiles")
+                    .insert([{
+                        first_name: firstName,
+                        last_name: lastName,
+                        normalized_key: key,
+                        matrix_type: "QCQ",
+                        sub_shape: "H",
+                        rows_count: 2,
+                        cols_count: 2,
+                        var_count: 0,
+                        elem_zone: "A",
+                        matrix_data: defaultMatrix
+                    }])
+                    .select()
+                    .single();
+
+                if (insertErr) {
+                    showFeedback("auth-feedback", "Impossible de créer le profil : " + insertErr.message, true);
+                    return;
+                }
+
+                currentUser = created;
+                updateHeaderUser();
+                openEditorScreen();
+            } else {
+                if (!existing) {
+                    showFeedback(
+                        "auth-feedback",
+                        "Aucun profil trouvé avec ce prénom et ce nom. Utilise l'onglet S'identifier pour créer ton profil.",
+                        true
+                    );
+                    return;
+                }
+
+                currentUser = existing;
+                updateHeaderUser();
+                await loadAllProfiles();
+                openMatchingScreen();
+            }
+        }
+
+        function updateHeaderUser() {
+            const bar = document.getElementById("header-user-bar");
+            const label = document.getElementById("header-user-name");
+            if (currentUser) {
+                bar.classList.remove("hidden");
+                bar.classList.add("flex");
+                label.textContent = `${currentUser.first_name} ${currentUser.last_name}`;
+            } else {
+                bar.classList.add("hidden");
+                bar.classList.remove("flex");
+            }
+        }
+
+        function logoutProfile() {
+            currentUser = null;
+            updateHeaderUser();
+            document.getElementById("editor-screen").classList.add("hidden");
+            document.getElementById("matching-screen").classList.add("hidden");
+            document.getElementById("auth-screen").classList.remove("hidden");
+        }
+
+        // =========================================================================
+        // 4. ÉDITION DE MATRICE
+        // =========================================================================
+        function openEditorScreen() {
+            document.getElementById("auth-screen").classList.add("hidden");
+            document.getElementById("matching-screen").classList.add("hidden");
+            document.getElementById("editor-screen").classList.remove("hidden");
+            hideFeedback("editor-feedback");
+
+            document.getElementById("editor-title").textContent =
+                `Matrice de ${currentUser.first_name} ${currentUser.last_name}`;
+            document.getElementById("matrix-rows").value = currentUser.rows_count || 2;
+            document.getElementById("matrix-cols").value = currentUser.cols_count || 2;
+            document.getElementById("matrix-type").value = currentUser.matrix_type || "QCQ";
+            document.getElementById("matrix-var-count").value = String(currentUser.var_count ?? 0);
+            document.getElementById("matrix-subshape").value = currentUser.sub_shape || "H";
+            document.getElementById("matrix-elem-zone").value = currentUser.elem_zone || "A";
+
+            handleMatrixTypeChange();
+            rebuildMatrixGrid(currentUser.matrix_data);
+        }
+
+        function handleMatrixTypeChange() {
+            const type = document.getElementById("matrix-type").value;
+            document.getElementById("subshape-wrapper").classList.toggle("hidden", type !== "QCQ");
+            document.getElementById("elem-zone-wrapper").classList.toggle("hidden", type !== "ELEM");
+        }
+
+        function rebuildMatrixGrid(existingMatrix = null) {
+            const rows = Math.max(1, Math.min(12, parseInt(document.getElementById("matrix-rows").value, 10) || 1));
+            const cols = Math.max(1, Math.min(12, parseInt(document.getElementById("matrix-cols").value, 10) || 1));
+            document.getElementById("matrix-rows").value = rows;
+            document.getElementById("matrix-cols").value = cols;
+
+            const container = document.getElementById("matrix-inputs-grid");
+            let html = `<div class="flex items-stretch"><div class="matrix-bracket-l mr-3"></div>`;
+            html += `<div class="grid gap-2" style="grid-template-columns: repeat(${cols}, minmax(3.4rem, auto));">`;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const prevVal = (existingMatrix && existingMatrix[r] && existingMatrix[r][c] !== undefined)
+                        ? existingMatrix[r][c]
+                        : "0";
+                    html += `
+                        <input
+                            type="text"
+                            data-r="${r}"
+                            data-c="${c}"
+                            value="${String(prevVal).replace(/"/g, "&quot;")}"
+                            class="matrix-cell-input w-14 h-12 text-center font-mono text-sm rounded-xl bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none text-white"
+                        >
+                    `;
+                }
+            }
+
+            html += `</div><div class="matrix-bracket-r ml-3"></div></div>`;
+            container.innerHTML = html;
+        }
+
+        function fillGridWithValue(val) {
+            document.querySelectorAll(".matrix-cell-input").forEach(inp => {
+                inp.value = val;
+            });
+        }
+
+        function readMatrixFromGrid(rows, cols) {
+            const grid = Array.from({ length: rows }, () => Array(cols).fill("0"));
+            document.querySelectorAll(".matrix-cell-input").forEach(inp => {
+                const r = parseInt(inp.dataset.r, 10);
+                const c = parseInt(inp.dataset.c, 10);
+                if (r < rows && c < cols) {
+                    grid[r][c] = inp.value.trim() === "" ? "0" : inp.value.trim();
+                }
+            });
+            return grid;
+        }
+
+        async function saveProfileAndMatrix() {
+            const rows = parseInt(document.getElementById("matrix-rows").value, 10);
+            const cols = parseInt(document.getElementById("matrix-cols").value, 10);
+            const matrixType = document.getElementById("matrix-type").value;
+            const varCount = parseInt(document.getElementById("matrix-var-count").value, 10);
+            const subShape = matrixType === "QCQ" ? document.getElementById("matrix-subshape").value : null;
+            const elemZone = matrixType === "ELEM" ? document.getElementById("matrix-elem-zone").value : null;
+            const matrixData = readMatrixFromGrid(rows, cols);
+
+            const { data: updated, error } = await supabaseClient
+                .from("profiles")
+                .update({
+                    rows_count: rows,
+                    cols_count: cols,
+                    matrix_type: matrixType,
+                    var_count: varCount,
+                    sub_shape: subShape,
+                    elem_zone: elemZone,
+                    matrix_data: matrixData,
+                    updated_at: new Date().toISOString()
+                })
+                .eq("id", currentUser.id)
+                .select()
+                .single();
+
+            if (error) {
+                showFeedback("editor-feedback", "Erreur lors de l'enregistrement : " + error.message, true);
+                return;
+            }
+
+            currentUser = updated;
+            await loadAllProfiles();
+            openMatchingScreen();
+        }
+
+        // =========================================================================
+        // 5. LISTE DES PROFILS & CALCUL DE COMPATIBILITÉ
+        // =========================================================================
+        async function loadAllProfiles() {
+            const { data, error } = await supabaseClient
+                .from("profiles")
+                .select("*")
+                .order("first_name", { ascending: true });
+
+            if (!error && data) {
+                allProfiles = data;
+            }
+        }
+
+        async function openMatchingScreen() {
+            await loadAllProfiles();
+            document.getElementById("auth-screen").classList.add("hidden");
+            document.getElementById("editor-screen").classList.add("hidden");
+            document.getElementById("matching-screen").classList.remove("hidden");
+            document.getElementById("compatibility-result-card").classList.add("hidden");
+
+            const select = document.getElementById("target-profile-select");
+            select.innerHTML = `<option value="">-- Sélectionne une personne --</option>`;
+
+            allProfiles
+                .filter(p => p.id !== currentUser.id)
+                .forEach(p => {
+                    const opt = document.createElement("option");
+                    opt.value = p.id;
+                    opt.textContent = `${p.first_name} ${p.last_name} (${p.matrix_type} ${p.rows_count}×${p.cols_count})`;
+                    select.appendChild(opt);
+                });
+        }
+
+        function onTargetProfileSelected() {
+            const targetId = document.getElementById("target-profile-select").value;
+            const card = document.getElementById("compatibility-result-card");
+            if (!targetId) {
+                card.classList.add("hidden");
+                return;
+            }
+
+            const other = allProfiles.find(p => p.id === targetId);
+            if (!other) return;
+
+            renderCompatibility(currentUser, other);
+            card.classList.remove("hidden");
+        }
+
+        function getDimensionBucket(rows, cols) {
+            const d = rows + cols;
+            if (d >= 2 && d <= 4) return "D1";
+            if (d >= 5 && d <= 15) return "D2";
+            if (d >= 16 && d <= 25) return "D3";
+            return null;
+        }
+
+        // 1er critère (point de vue A -> B)
+        function pointOfViewTypeScore(a, b) {
+            if (a.matrix_type === "QCQ" && b.matrix_type === "QCQ") {
+                const subA = a.sub_shape || "H";
+                const subB = b.sub_shape || "H";
+                return SUBCRITERION_QCQ_TO_QCQ[subA]?.[subB] ?? null;
+            }
+            if (a.matrix_type === "ELEM" && b.matrix_type === "ELEM") {
+                if (!a.elem_zone || !b.elem_zone) return null;
+                return a.elem_zone === b.elem_zone ? SUBCRITERION_ELEM_SAME_ZONE : SUBCRITERION_ELEM_DIFF_ZONE;
+            }
+            return TYPE_COMPATIBILITY[a.matrix_type]?.[b.matrix_type] ?? null;
+        }
+
+        // 2e critère (point de vue A -> B)
+        function pointOfViewDimScore(a, b) {
+            const bucketA = getDimensionBucket(a.rows_count, a.cols_count);
+            const bucketB = getDimensionBucket(b.rows_count, b.cols_count);
+            if (!bucketA || !bucketB) return null;
+            return DIM_BUCKET_COMPATIBILITY[bucketA]?.[bucketB] ?? null;
+        }
+
+        // 3e critère (point de vue A -> B)
+        function pointOfViewVarScore(a, b) {
+            const va = a.var_count ?? 0;
+            const vb = b.var_count ?? 0;
+            return VAR_COUNT_COMPATIBILITY[va]?.[vb] ?? null;
+        }
+
+        function averageTwoViews(v1, v2) {
+            if (v1 === null || v2 === null || v1 === undefined || v2 === undefined) return null;
+            return (v1 + v2) / 2;
+        }
+
+        function renderCompatibility(me, other) {
+            document.getElementById("match-pair-title").textContent =
+                `${me.first_name} ${me.last_name} × ${other.first_name} ${other.last_name}`;
+
+            document.getElementById("preview-me-label").textContent =
+                `${me.first_name} ${me.last_name} — ${me.matrix_type} (${me.rows_count}×${me.cols_count}, D=${me.rows_count + me.cols_count}, var=${me.var_count ?? 0})`;
+            document.getElementById("preview-other-label").textContent =
+                `${other.first_name} ${other.last_name} — ${other.matrix_type} (${other.rows_count}×${other.cols_count}, D=${other.rows_count + other.cols_count}, var=${other.var_count ?? 0})`;
+
+            document.getElementById("preview-me-matrix").innerHTML = renderReadonlyMatrix(me);
+            document.getElementById("preview-other-matrix").innerHTML = renderReadonlyMatrix(other);
+
+            // Critère 1 : Type de matrice (moyenne des 2 points de vue, ou score commun si ELEM->ELEM)
+            const c1Common = (me.matrix_type === "ELEM" && other.matrix_type === "ELEM")
+                ? pointOfViewTypeScore(me, other)
+                : averageTwoViews(pointOfViewTypeScore(me, other), pointOfViewTypeScore(other, me));
+
+            // Critère 2 : Dimension (moyenne des 2 points de vue)
+            const c2Avg = averageTwoViews(pointOfViewDimScore(me, other), pointOfViewDimScore(other, me));
+
+            // Critère 3 : Coefficients variables (moyenne des 2 points de vue)
+            const c3Avg = averageTwoViews(pointOfViewVarScore(me, other), pointOfViewVarScore(other, me));
+
+            // Critère 4 : Produit matriciel possible dans un sens (A×B) ou dans l'autre (B×A) -> commun
+            const abPossible = me.cols_count === other.rows_count;
+            const baPossible = other.cols_count === me.rows_count;
+            const matmulPossible = abPossible || baPossible;
+            const c4Score = matmulPossible ? MATMUL_POSSIBLE_SCORE : MATMUL_IMPOSSIBLE_SCORE;
+
+            const criteriaItems = [
+                {
+                    label: "1. Type de matrice (6×6 + sous-critères)",
+                    value: c1Common,
+                    detail: `${me.matrix_type} ↔ ${other.matrix_type}`
+                },
+                {
+                    label: "2. Dimension D = L + C (D1/D2/D3)",
+                    value: c2Avg,
+                    detail: `${getDimensionBucket(me.rows_count, me.cols_count) || "Hors borne"} ↔ ${getDimensionBucket(other.rows_count, other.cols_count) || "Hors borne"}`
+                },
+                {
+                    label: "3. Coefficients variables (0 à 3)",
+                    value: c3Avg,
+                    detail: `${me.var_count ?? 0} ↔ ${other.var_count ?? 0}`
+                },
+                {
+                    label: "4. Produit matriciel possible ?",
+                    value: c4Score,
+                    detail: matmulPossible
+                        ? `Oui (${[abPossible ? "A×B" : null, baPossible ? "B×A" : null].filter(Boolean).join(" et ")})`
+                        : `Non (${me.cols_count}≠${other.rows_count} et ${other.cols_count}≠${me.rows_count})`
+                }
+            ];
+
+            const breakdownEl = document.getElementById("criteria-breakdown");
+            breakdownEl.innerHTML = criteriaItems.map(item => `
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-sm font-semibold text-white">${item.label}</p>
+                        <p class="text-xs font-mono text-slate-400 mt-0.5">${item.detail}</p>
+                    </div>
+                    <span class="text-lg font-bold font-mono ${item.value === null ? "text-amber-400" : "text-indigo-300"}">
+                        ${item.value === null ? "À remplir" : `${item.value.toFixed(1).replace(/\.0$/, "")} %`}
+                    </span>
+                </div>
+            `).join("");
+
+            const completedValues = criteriaItems.map(c => c.value).filter(v => typeof v === "number");
+            const badgeEl = document.getElementById("global-score-badge");
+            const noteEl = document.getElementById("global-score-note");
+
+            if (completedValues.length === 0) {
+                badgeEl.textContent = "En attente";
+                noteEl.textContent = "Complète les pourcentages manquants dans le code pour activer le calcul.";
+            } else {
+                const avgGlobal = completedValues.reduce((acc, n) => acc + n, 0) / completedValues.length;
+                badgeEl.textContent = `${avgGlobal.toFixed(1).replace(/\.0$/, "")} %`;
+                noteEl.textContent = `Moyenne sur ${completedValues.length}/${criteriaItems.length} critère(s) renseigné(s).`;
+            }
+        }
+
+        function renderReadonlyMatrix(profile) {
+            const rows = profile.rows_count || 1;
+            const cols = profile.cols_count || 1;
+            const data = Array.isArray(profile.matrix_data) ? profile.matrix_data : [];
+
+            let html = `<div class="inline-flex items-stretch"><div class="matrix-bracket-l mr-2.5"></div>`;
+            html += `<div class="grid gap-1.5 font-mono text-sm" style="grid-template-columns: repeat(${cols}, minmax(2rem, auto));">`;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const val = (data[r] && data[r][c] !== undefined) ? data[r][c] : "0";
+                    html += `<span class="px-2 py-1 rounded bg-slate-900 text-sky-100 text-center">${escapeHtml(String(val))}</span>`;
+                }
+            }
+
+            html += `</div><div class="matrix-bracket-r ml-2.5"></div></div>`;
+            return html;
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+    </script>
+</body>
+</html>
