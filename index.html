@@ -116,30 +116,17 @@
                 </div>
                 <div>
                     <label class="block text-xs font-mono text-slate-400 mb-1.5">Colonnes</label>
-                    <input id="matrix-cols" type="number" min="1" max="12" value="2" onchange="rebuildMatrixGrid()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white">
+                    <input id="matrix-cols" type="number" min="1" max="12" value="3" onchange="rebuildMatrixGrid()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white">
                 </div>
                 <div>
                     <label class="block text-xs font-mono text-slate-400 mb-1.5">Type de matrice</label>
-                    <select id="matrix-type" onchange="handleMatrixTypeChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">
+                    <select id="matrix-type" onchange="validateEditorDimensions()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">
                         <option value="QCQ">Quelconque</option>
                         <option value="TS">Triangulaire supérieure</option>
                         <option value="TI">Triangulaire inférieure</option>
                         <option value="DIAG">Diagonale</option>
                         <option value="ELEM">Élémentaire</option>
                         <option value="C_QCQ">Carrée quelconque</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Options conditionnelles selon la forme -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                <div id="subshape-wrapper" class="hidden">
-                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Sous-forme de matrice quelconque</label>
-                    <select id="matrix-subshape" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">
-                        <option value="C">Colonne</option>
-                        <option value="H">Plus haute que large</option>
-                        <option value="P">Plus large que haute</option>
-                        <option value="L">Ligne</option>
                     </select>
                 </div>
             </div>
@@ -329,7 +316,7 @@
         const MATMUL_IMPOSSIBLE_SCORE = 50;
 
         // =========================================================================
-        // 3. ÉTAT APPLICATIF & DÉTECTION AUTOMATIQUE PAR ZONE
+        // 3. ÉTAT APPLICATIF & DÉTECTION AUTOMATIQUE
         // =========================================================================
         let authMode = "register"; // "register" | "login"
         let currentUser = null;
@@ -350,6 +337,24 @@
                 .normalize("NFD")
                 .replace(/[\u0300-\u036f]/g, "")
                 .replace(/\s+/g, " ");
+        }
+
+        function detectQcqSubshape(rows, cols) {
+            if (rows === cols) return null;
+            if (cols === 1) return "C";
+            if (rows === 1) return "L";
+            if (rows > cols) return "H";
+            return "P";
+        }
+
+        function validateMatrixConfiguration(matrixType, rows, cols) {
+            if (matrixType === "QCQ" && rows === cols) {
+                return "Les choix ne sont pas cohérents entre eux : une matrice Quelconque ne peut pas avoir le même nombre de lignes et de colonnes. Modifie les dimensions ou choisis Carrée quelconque.";
+            }
+            if (matrixType === "C_QCQ" && rows !== cols) {
+                return "Les choix ne sont pas cohérents entre eux : une matrice Carrée quelconque doit avoir exactement le même nombre de lignes et de colonnes. Modifie les dimensions ou le type de matrice.";
+            }
+            return null;
         }
 
         function isVariableCellValue(val) {
@@ -451,8 +456,8 @@
             el.textContent = msg;
             el.classList.remove("hidden");
             el.className = isError
-                ? "p-3.5 rounded-xl text-sm border bg-rose-950/60 border-rose-700/50 text-rose-200"
-                : "p-3.5 rounded-xl text-sm border bg-emerald-950/60 border-emerald-700/50 text-emerald-200";
+                ? "p-3.5 rounded-xl text-sm border bg-rose-950/60 border-rose-700/50 text-rose-200 mb-4"
+                : "p-3.5 rounded-xl text-sm border bg-emerald-950/60 border-emerald-700/50 text-emerald-200 mb-4";
         }
 
         function hideFeedback(elId) {
@@ -497,8 +502,8 @@
                 }
 
                 const defaultMatrix = [
-                    ["0", "0"],
-                    ["0", "0"]
+                    ["0", "0", "0"],
+                    ["0", "0", "0"]
                 ];
 
                 const { data: created, error: insertErr } = await supabaseClient
@@ -508,9 +513,9 @@
                         last_name: lastName,
                         normalized_key: key,
                         matrix_type: "QCQ",
-                        sub_shape: "H",
+                        sub_shape: "P",
                         rows_count: 2,
-                        cols_count: 2,
+                        cols_count: 3,
                         var_count: 0,
                         elem_zone: null,
                         matrix_data: defaultMatrix
@@ -576,17 +581,25 @@
             document.getElementById("editor-title").textContent =
                 `Matrice de ${formatDisplayName(currentUser)}`;
             document.getElementById("matrix-rows").value = currentUser.rows_count || 2;
-            document.getElementById("matrix-cols").value = currentUser.cols_count || 2;
+            document.getElementById("matrix-cols").value = currentUser.cols_count || 3;
             document.getElementById("matrix-type").value = currentUser.matrix_type || "QCQ";
-            document.getElementById("matrix-subshape").value = currentUser.sub_shape || "H";
 
-            handleMatrixTypeChange();
             rebuildMatrixGrid(currentUser.matrix_data);
+            validateEditorDimensions();
         }
 
-        function handleMatrixTypeChange() {
-            const type = document.getElementById("matrix-type").value;
-            document.getElementById("subshape-wrapper").classList.toggle("hidden", type !== "QCQ");
+        function validateEditorDimensions() {
+            const rows = Math.max(1, Math.min(12, parseInt(document.getElementById("matrix-rows").value, 10) || 1));
+            const cols = Math.max(1, Math.min(12, parseInt(document.getElementById("matrix-cols").value, 10) || 1));
+            const matrixType = document.getElementById("matrix-type").value;
+
+            const errorMsg = validateMatrixConfiguration(matrixType, rows, cols);
+            if (errorMsg) {
+                showFeedback("editor-feedback", errorMsg, true);
+                return false;
+            }
+            hideFeedback("editor-feedback");
+            return true;
         }
 
         function rebuildMatrixGrid(existingMatrix = null) {
@@ -618,6 +631,7 @@
 
             html += `</div><div class="matrix-bracket-r ml-3"></div></div>`;
             container.innerHTML = html;
+            validateEditorDimensions();
         }
 
         function readMatrixFromGrid(rows, cols) {
@@ -636,7 +650,14 @@
             const rows = parseInt(document.getElementById("matrix-rows").value, 10);
             const cols = parseInt(document.getElementById("matrix-cols").value, 10);
             const matrixType = document.getElementById("matrix-type").value;
-            const subShape = matrixType === "QCQ" ? document.getElementById("matrix-subshape").value : null;
+
+            const validationError = validateMatrixConfiguration(matrixType, rows, cols);
+            if (validationError) {
+                showFeedback("editor-feedback", validationError, true);
+                return;
+            }
+
+            const subShape = matrixType === "QCQ" ? detectQcqSubshape(rows, cols) : null;
             const matrixData = readMatrixFromGrid(rows, cols);
             const autoAnalysis = analyzeMatrixVariablesByZone(matrixData, rows, cols);
             const detectedElemZone = matrixType === "ELEM"
@@ -727,6 +748,10 @@
             return null;
         }
 
+        function resolveQcqSubshape(profile) {
+            return detectQcqSubshape(profile.rows_count || 1, profile.cols_count || 1) || profile.sub_shape || null;
+        }
+
         function resolveElementaryZone(profile) {
             const detected = detectElementaryZone(profile.matrix_data, profile.rows_count || 1, profile.cols_count || 1);
             return detected || profile.elem_zone || null;
@@ -735,8 +760,9 @@
         // 1er critère (point de vue A -> B)
         function pointOfViewTypeScore(a, b) {
             if (a.matrix_type === "QCQ" && b.matrix_type === "QCQ") {
-                const subA = a.sub_shape || "H";
-                const subB = b.sub_shape || "H";
+                const subA = resolveQcqSubshape(a);
+                const subB = resolveQcqSubshape(b);
+                if (!subA || !subB) return null;
                 return SUBCRITERION_QCQ_TO_QCQ[subA]?.[subB] ?? null;
             }
             if (a.matrix_type === "ELEM" && b.matrix_type === "ELEM") {
