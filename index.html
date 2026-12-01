@@ -111,22 +111,22 @@
             <!-- Dimensions & Type -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                 <div>
-                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Lignes (L)</label>
+                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Lignes</label>
                     <input id="matrix-rows" type="number" min="1" max="12" value="2" onchange="rebuildMatrixGrid()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white">
                 </div>
                 <div>
-                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Colonnes (C)</label>
+                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Colonnes</label>
                     <input id="matrix-cols" type="number" min="1" max="12" value="2" onchange="rebuildMatrixGrid()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white">
                 </div>
                 <div>
                     <label class="block text-xs font-mono text-slate-400 mb-1.5">Type de matrice</label>
                     <select id="matrix-type" onchange="handleMatrixTypeChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">
-                        <option value="QCQ">QCQ (Quelconque)</option>
-                        <option value="TS">TS (Triangulaire sup)</option>
-                        <option value="TI">TI (Triangulaire inf)</option>
-                        <option value="DIAG">DIAG (Diagonale)</option>
-                        <option value="ELEM">ELEM (Élémentaire)</option>
-                        <option value="C_QCQ">C.QCQ (Carré quelconque)</option>
+                        <option value="QCQ">Quelconque</option>
+                        <option value="TS">Triangulaire supérieure</option>
+                        <option value="TI">Triangulaire inférieure</option>
+                        <option value="DIAG">Diagonale</option>
+                        <option value="ELEM">Élémentaire</option>
+                        <option value="C_QCQ">Carrée quelconque</option>
                     </select>
                 </div>
             </div>
@@ -134,33 +134,14 @@
             <!-- Options conditionnelles selon la forme -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                 <div id="subshape-wrapper" class="hidden">
-                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Sous-forme QCQ (pour QCQ sur QCQ)</label>
+                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Sous-forme de matrice quelconque</label>
                     <select id="matrix-subshape" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">
-                        <option value="C">C — Colonne (X × 1)</option>
-                        <option value="H">H — Plus haute que large</option>
-                        <option value="P">P — Plus large que haute</option>
-                        <option value="L">L — Ligne (1 × X)</option>
+                        <option value="C">Colonne</option>
+                        <option value="H">Plus haute que large</option>
+                        <option value="P">Plus large que haute</option>
+                        <option value="L">Ligne</option>
                     </select>
                 </div>
-                <div id="elem-zone-wrapper" class="hidden">
-                    <label class="block text-xs font-mono text-slate-400 mb-1.5">Zone du coeff unique (pour ELEM sur ELEM)</label>
-                    <select id="matrix-elem-zone" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">
-                        <option value="A">Zone A</option>
-                        <option value="B">Zone B</option>
-                        <option value="C">Zone C</option>
-                        <option value="D">Zone D</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Actions rapides sur la grille -->
-            <div class="flex flex-wrap gap-2 mb-4">
-                <button type="button" onclick="fillGridWithValue('0')" class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
-                    Remplir avec 0
-                </button>
-                <button type="button" onclick="fillGridWithValue('1')" class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
-                    Remplir avec 1
-                </button>
             </div>
 
             <!-- Grille dynamique de saisie -->
@@ -255,10 +236,19 @@
         // =========================================================================
         const MATRIX_TYPES = ["QCQ", "TS", "TI", "DIAG", "ELEM", "C_QCQ"];
 
+        const MATRIX_TYPE_LABELS = {
+            QCQ: "Quelconque",
+            TS: "Triangulaire supérieure",
+            TI: "Triangulaire inférieure",
+            DIAG: "Diagonale",
+            ELEM: "Élémentaire",
+            C_QCQ: "Carrée quelconque"
+        };
+
         // 1er critère : Type de matrice (point de vue source -> cible)
         const TYPE_COMPATIBILITY = {
             QCQ: {
-                QCQ: null, // Géré via sous-critère 1 (C, H, P, L)
+                QCQ: null, // Géré via sous-critère 1
                 TS: 55,
                 TI: 65,
                 DIAG: 10,
@@ -307,7 +297,7 @@
             }
         };
 
-        // Sous-critère 1 : QCQ sur QCQ (C, H, P, L)
+        // Sous-critère 1 : Quelconque sur Quelconque
         const SUBCRITERION_QCQ_TO_QCQ = {
             C: { C: 85, H: 100, P: 30, L: 0 },
             H: { C: 100, H: 70, P: 50, L: 15 },
@@ -315,15 +305,15 @@
             L: { C: 10, H: 30, P: 70, L: 40 }
         };
 
-        // Sous-critère 2 : ELEM sur ELEM (commun)
+        // Sous-critère 2 : Élémentaire sur Élémentaire (commun)
         const SUBCRITERION_ELEM_SAME_ZONE = 90;
         const SUBCRITERION_ELEM_DIFF_ZONE = 10;
 
-        // 2e critère : Dimension D = L + C (D1: 2..4, D2: 5..15, D3: 16..25)
+        // 2e critère : Dimension
         const DIM_BUCKET_COMPATIBILITY = {
-            D1: { D1: null /* À COMPLÉTER */, D2: null /* À COMPLÉTER */, D3: null /* À COMPLÉTER */ },
-            D2: { D1: null /* À COMPLÉTER */, D2: null /* À COMPLÉTER */, D3: null /* À COMPLÉTER */ },
-            D3: { D1: null /* À COMPLÉTER */, D2: null /* À COMPLÉTER */, D3: null /* À COMPLÉTER */ }
+            D1: { D1: null, D2: null, D3: null },
+            D2: { D1: null, D2: null, D3: null },
+            D3: { D1: null, D2: null, D3: null }
         };
 
         // 3e critère : Nombre de coefficients variables (0, 1, 2, 3)
@@ -334,12 +324,12 @@
             3: { 0: 0, 1: 65, 2: 80, 3: 100 }
         };
 
-        // 4e critère : Produit matriciel possible (dans un sens A×B ou dans l'autre B×A) -> commun
+        // 4e critère : Produit matriciel possible
         const MATMUL_POSSIBLE_SCORE = 100;
         const MATMUL_IMPOSSIBLE_SCORE = 50;
 
         // =========================================================================
-        // 3. ÉTAT APPLICATIF & DÉTECTION AUTOMATIQUE DES VARIABLES PAR ZONE
+        // 3. ÉTAT APPLICATIF & DÉTECTION AUTOMATIQUE PAR ZONE
         // =========================================================================
         let authMode = "register"; // "register" | "login"
         let currentUser = null;
@@ -369,6 +359,16 @@
             return !isPureNumber;
         }
 
+        function isNonZeroCellValue(val) {
+            const str = String(val ?? "").trim();
+            if (!str || str === "0") return false;
+            const num = Number(str);
+            if (!Number.isNaN(num)) {
+                return num !== 0;
+            }
+            return true;
+        }
+
         function getZoneForCell(r, c, rows, cols) {
             if (rows === 1 && cols === 1) return "B";
             if (rows > 1 && cols === 1) {
@@ -390,6 +390,21 @@
             if (r < midRow && c >= midCol) return "C";
             if (r >= midRow && c < midCol) return "A";
             return "D";
+        }
+
+        function detectElementaryZone(matrixData, rows, cols) {
+            if (!Array.isArray(matrixData)) return null;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const val = (matrixData[r] && matrixData[r][c] !== undefined)
+                        ? matrixData[r][c]
+                        : "0";
+                    if (isNonZeroCellValue(val)) {
+                        return getZoneForCell(r, c, rows, cols);
+                    }
+                }
+            }
+            return null;
         }
 
         function analyzeMatrixVariablesByZone(matrixData, rows, cols) {
@@ -497,7 +512,7 @@
                         rows_count: 2,
                         cols_count: 2,
                         var_count: 0,
-                        elem_zone: "A",
+                        elem_zone: null,
                         matrix_data: defaultMatrix
                     }])
                     .select()
@@ -564,7 +579,6 @@
             document.getElementById("matrix-cols").value = currentUser.cols_count || 2;
             document.getElementById("matrix-type").value = currentUser.matrix_type || "QCQ";
             document.getElementById("matrix-subshape").value = currentUser.sub_shape || "H";
-            document.getElementById("matrix-elem-zone").value = currentUser.elem_zone || "A";
 
             handleMatrixTypeChange();
             rebuildMatrixGrid(currentUser.matrix_data);
@@ -573,7 +587,6 @@
         function handleMatrixTypeChange() {
             const type = document.getElementById("matrix-type").value;
             document.getElementById("subshape-wrapper").classList.toggle("hidden", type !== "QCQ");
-            document.getElementById("elem-zone-wrapper").classList.toggle("hidden", type !== "ELEM");
         }
 
         function rebuildMatrixGrid(existingMatrix = null) {
@@ -607,12 +620,6 @@
             container.innerHTML = html;
         }
 
-        function fillGridWithValue(val) {
-            document.querySelectorAll(".matrix-cell-input").forEach(inp => {
-                inp.value = val;
-            });
-        }
-
         function readMatrixFromGrid(rows, cols) {
             const grid = Array.from({ length: rows }, () => Array(cols).fill("0"));
             document.querySelectorAll(".matrix-cell-input").forEach(inp => {
@@ -630,9 +637,11 @@
             const cols = parseInt(document.getElementById("matrix-cols").value, 10);
             const matrixType = document.getElementById("matrix-type").value;
             const subShape = matrixType === "QCQ" ? document.getElementById("matrix-subshape").value : null;
-            const elemZone = matrixType === "ELEM" ? document.getElementById("matrix-elem-zone").value : null;
             const matrixData = readMatrixFromGrid(rows, cols);
             const autoAnalysis = analyzeMatrixVariablesByZone(matrixData, rows, cols);
+            const detectedElemZone = matrixType === "ELEM"
+                ? detectElementaryZone(matrixData, rows, cols)
+                : null;
 
             const { data: updated, error } = await supabaseClient
                 .from("profiles")
@@ -642,7 +651,7 @@
                     matrix_type: matrixType,
                     var_count: autoAnalysis.total,
                     sub_shape: subShape,
-                    elem_zone: elemZone,
+                    elem_zone: detectedElemZone,
                     matrix_data: matrixData,
                     updated_at: new Date().toISOString()
                 })
@@ -689,7 +698,8 @@
                 .forEach(p => {
                     const opt = document.createElement("option");
                     opt.value = p.id;
-                    opt.textContent = `${formatDisplayName(p)} (${p.matrix_type} ${p.rows_count}×${p.cols_count})`;
+                    const typeLabel = MATRIX_TYPE_LABELS[p.matrix_type] || p.matrix_type;
+                    opt.textContent = `${formatDisplayName(p)} — ${typeLabel} (${p.rows_count}×${p.cols_count})`;
                     select.appendChild(opt);
                 });
         }
@@ -717,6 +727,11 @@
             return null;
         }
 
+        function resolveElementaryZone(profile) {
+            const detected = detectElementaryZone(profile.matrix_data, profile.rows_count || 1, profile.cols_count || 1);
+            return detected || profile.elem_zone || null;
+        }
+
         // 1er critère (point de vue A -> B)
         function pointOfViewTypeScore(a, b) {
             if (a.matrix_type === "QCQ" && b.matrix_type === "QCQ") {
@@ -725,8 +740,10 @@
                 return SUBCRITERION_QCQ_TO_QCQ[subA]?.[subB] ?? null;
             }
             if (a.matrix_type === "ELEM" && b.matrix_type === "ELEM") {
-                if (!a.elem_zone || !b.elem_zone) return null;
-                return a.elem_zone === b.elem_zone ? SUBCRITERION_ELEM_SAME_ZONE : SUBCRITERION_ELEM_DIFF_ZONE;
+                const zoneA = resolveElementaryZone(a);
+                const zoneB = resolveElementaryZone(b);
+                if (!zoneA || !zoneB) return null;
+                return zoneA === zoneB ? SUBCRITERION_ELEM_SAME_ZONE : SUBCRITERION_ELEM_DIFF_ZONE;
             }
             return TYPE_COMPATIBILITY[a.matrix_type]?.[b.matrix_type] ?? null;
         }
@@ -739,7 +756,7 @@
             return DIM_BUCKET_COMPATIBILITY[bucketA]?.[bucketB] ?? null;
         }
 
-        // 3e critère (point de vue A -> B) : basé sur les variables détectées par zone
+        // 3e critère (point de vue A -> B)
         function pointOfViewVarScore(a, b) {
             const analysisA = analyzeMatrixVariablesByZone(a.matrix_data, a.rows_count, a.cols_count);
             const analysisB = analyzeMatrixVariablesByZone(b.matrix_data, b.rows_count, b.cols_count);
@@ -782,18 +799,13 @@
             document.getElementById("preview-me-matrix").innerHTML = renderReadonlyMatrix(me);
             document.getElementById("preview-other-matrix").innerHTML = renderReadonlyMatrix(other);
 
-            // Critère 1 : Type de matrice
             const c1Common = (me.matrix_type === "ELEM" && other.matrix_type === "ELEM")
                 ? pointOfViewTypeScore(me, other)
                 : averageTwoViews(pointOfViewTypeScore(me, other), pointOfViewTypeScore(other, me));
 
-            // Critère 2 : Dimension
             const c2Avg = averageTwoViews(pointOfViewDimScore(me, other), pointOfViewDimScore(other, me));
-
-            // Critère 3 : Coefficients variables par zone
             const c3Avg = averageTwoViews(pointOfViewVarScore(me, other), pointOfViewVarScore(other, me));
 
-            // Critère 4 : Produit matriciel possible dans un sens (A×B) ou dans l'autre (B×A) -> commun
             const abPossible = me.cols_count === other.rows_count;
             const baPossible = other.cols_count === me.rows_count;
             const matmulPossible = abPossible || baPossible;
