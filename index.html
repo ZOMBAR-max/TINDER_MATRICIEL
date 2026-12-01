@@ -280,7 +280,7 @@
                 TI: 80,
                 DIAG: 55,
                 ELEM: 65,
-                C_QCQ: null /* À COMPLÉTER */
+                C_QCQ: 60
             },
             TI: {
                 QCQ: 65,
@@ -291,12 +291,12 @@
                 C_QCQ: 45
             },
             DIAG: {
-                QCQ: null /* À COMPLÉTER */,
-                TS: null /* À COMPLÉTER */,
-                TI: null /* À COMPLÉTER */,
-                DIAG: null /* À COMPLÉTER */,
-                ELEM: null /* À COMPLÉTER */,
-                C_QCQ: null /* À COMPLÉTER */
+                QCQ: 55,
+                TS: 95,
+                TI: 20,
+                DIAG: 85,
+                ELEM: 35,
+                C_QCQ: 65
             },
             ELEM: {
                 QCQ: 95,
@@ -307,12 +307,12 @@
                 C_QCQ: 50
             },
             C_QCQ: {
-                QCQ: null /* À COMPLÉTER */,
-                TS: null /* À COMPLÉTER */,
-                TI: null /* À COMPLÉTER */,
-                DIAG: null /* À COMPLÉTER */,
-                ELEM: null /* À COMPLÉTER */,
-                C_QCQ: null /* À COMPLÉTER */
+                QCQ: 40,
+                TS: 70,
+                TI: 35,
+                DIAG: 45,
+                ELEM: 60,
+                C_QCQ: 55
             }
         };
 
@@ -337,15 +337,15 @@
 
         // 3e critère : Nombre de coefficients variables (0, 1, 2, 3)
         const VAR_COUNT_COMPATIBILITY = {
-            0: { 0: null /* À COMPLÉTER */, 1: null /* À COMPLÉTER */, 2: null /* À COMPLÉTER */, 3: null /* À COMPLÉTER */ },
-            1: { 0: null /* À COMPLÉTER */, 1: null /* À COMPLÉTER */, 2: null /* À COMPLÉTER */, 3: null /* À COMPLÉTER */ },
-            2: { 0: null /* À COMPLÉTER */, 1: null /* À COMPLÉTER */, 2: null /* À COMPLÉTER */, 3: null /* À COMPLÉTER */ },
-            3: { 0: null /* À COMPLÉTER */, 1: null /* À COMPLÉTER */, 2: null /* À COMPLÉTER */, 3: null /* À COMPLÉTER */ }
+            0: { 0: 65, 1: 80, 2: 45, 3: 10 },
+            1: { 0: 30, 1: 100, 2: 80, 3: 35 },
+            2: { 0: 20, 1: 80, 2: 100, 3: 70 },
+            3: { 0: 0, 1: 65, 2: 80, 3: 100 }
         };
 
         // 4e critère : Produit matriciel possible (dans un sens A×B ou dans l'autre B×A) -> commun
-        const MATMUL_POSSIBLE_SCORE = null;   /* À COMPLÉTER */
-        const MATMUL_IMPOSSIBLE_SCORE = null; /* À COMPLÉTER */
+        const MATMUL_POSSIBLE_SCORE = 100;
+        const MATMUL_IMPOSSIBLE_SCORE = 50;
 
         // =========================================================================
         // 3. ÉTAT APPLICATIF & DÉTECTION AUTOMATIQUE DES VARIABLES PAR ZONE
