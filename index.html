@@ -112,11 +112,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                 <div>
                     <label class="block text-xs font-mono text-slate-400 mb-1.5">Lignes</label>
-                    <input id="matrix-rows" type="number" min="1" max="12" value="2" oninput="rebuildMatrixGrid()" onchange="rebuildMatrixGrid()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white">
+                    <input id="matrix-rows" type="number" min="1" max="20" value="2" oninput="rebuildMatrixGrid()" onchange="rebuildMatrixGrid()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white">
                 </div>
                 <div>
                     <label class="block text-xs font-mono text-slate-400 mb-1.5">Colonnes</label>
-                    <input id="matrix-cols" type="number" min="1" max="12" value="3" oninput="rebuildMatrixGrid()" onchange="rebuildMatrixGrid()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white">
+                    <input id="matrix-cols" type="number" min="1" max="20" value="3" oninput="rebuildMatrixGrid()" onchange="rebuildMatrixGrid()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white">
                 </div>
                 <div>
                     <label class="block text-xs font-mono text-slate-400 mb-1.5">Type de matrice</label>
@@ -653,8 +653,8 @@
         }
 
         function validateEditorDimensions() {
-            const rows = Math.max(1, Math.min(12, parseInt(document.getElementById("matrix-rows").value, 10) || 1));
-            const cols = Math.max(1, Math.min(12, parseInt(document.getElementById("matrix-cols").value, 10) || 1));
+            const rows = Math.max(1, Math.min(20, parseInt(document.getElementById("matrix-rows").value, 10) || 1));
+            const cols = Math.max(1, Math.min(20, parseInt(document.getElementById("matrix-cols").value, 10) || 1));
             const matrixType = document.getElementById("matrix-type").value;
 
             const errorMsg = validateMatrixConfiguration(matrixType, rows, cols);
@@ -667,8 +667,8 @@
         }
 
         function rebuildMatrixGrid(existingMatrix = null) {
-            const rows = Math.max(1, Math.min(12, parseInt(document.getElementById("matrix-rows").value, 10) || 1));
-            const cols = Math.max(1, Math.min(12, parseInt(document.getElementById("matrix-cols").value, 10) || 1));
+            const rows = Math.max(1, Math.min(20, parseInt(document.getElementById("matrix-rows").value, 10) || 1));
+            const cols = Math.max(1, Math.min(20, parseInt(document.getElementById("matrix-cols").value, 10) || 1));
             document.getElementById("matrix-rows").value = rows;
             document.getElementById("matrix-cols").value = cols;
 
